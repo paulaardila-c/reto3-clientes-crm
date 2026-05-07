@@ -1,58 +1,70 @@
 import React, { useMemo, useState } from 'react';
 import {
   Box, Container, Typography, TextField, MenuItem, InputAdornment,
-  Button, Grid, Skeleton, Alert, Snackbar, Chip, Stack, Paper,
+  Button, Grid, Skeleton, Alert, Snackbar, Chip, Stack, Paper, ToggleButton, ToggleButtonGroup,
 } from '@mui/material';
 import SearchRoundedIcon         from '@mui/icons-material/SearchRounded';
-import AddRoundedIcon            from '@mui/icons-material/AddRounded';
+import PersonAddAltRoundedIcon   from '@mui/icons-material/PersonAddAltRounded';
 import RefreshRoundedIcon        from '@mui/icons-material/RefreshRounded';
-import Inventory2RoundedIcon     from '@mui/icons-material/Inventory2Rounded';
-import CategoryRoundedIcon       from '@mui/icons-material/CategoryRounded';
-import LocalOfferRoundedIcon     from '@mui/icons-material/LocalOfferRounded';
+import GroupsRoundedIcon         from '@mui/icons-material/GroupsRounded';
+import VerifiedRoundedIcon       from '@mui/icons-material/VerifiedRounded';
+import EmojiPeopleRoundedIcon    from '@mui/icons-material/EmojiPeopleRounded';
+import PauseCircleOutlineRoundedIcon from '@mui/icons-material/PauseCircleOutlineRounded';
 
-import { useProductos, useCategorias, useEliminarProducto } from '../../hooks/useProductos';
-import ProductoCard          from '../components/ProductoCard';
-import NuevoProductoDialog   from '../components/NuevoProductoDialog';
-
-const formatoCOP = new Intl.NumberFormat('es-CO', {
-  style: 'currency', currency: 'COP', maximumFractionDigits: 0,
-});
+import {
+  useClientes, useEliminarCliente, useActualizarEstadoCliente,
+} from '../../hooks/useClientes';
+import type { EstadoCliente } from '../../api/types';
+import ClienteCard         from '../components/ClienteCard';
+import NuevoClienteDialog  from '../components/NuevoClienteDialog';
 
 const NotificationsPage: React.FC = () => {
-  // Estado local: busqueda, filtro, dialog
-  const [busqueda, setBusqueda] = useState('');
-  const [categoriaFiltro, setCategoriaFiltro] = useState<number | 'todas'>('todas');
-  const [dialogAbierto, setDialogAbierto] = useState(false);
+  // Estado local
+  const [busqueda, setBusqueda]               = useState('');
+  const [estadoFiltro, setEstadoFiltro]       = useState<EstadoCliente | 'todos'>('todos');
+  const [dialogAbierto, setDialogAbierto]     = useState(false);
   const [snack, setSnack] = useState<{ msg: string; tipo: 'success' | 'error' } | null>(null);
 
-  // Data: ENDPOINT 1 (GET /api/productos) + categorias para el filtro
-  const productosQ  = useProductos();
-  const categoriasQ = useCategorias();
-  const eliminar    = useEliminarProducto();
+  // ENDPOINT 1: GET /api/clientes
+  const clientesQ      = useClientes();
+  // ENDPOINT 2 (mutation): DELETE / PUT
+  const eliminar       = useEliminarCliente();
+  const cambiarEstado  = useActualizarEstadoCliente();
 
-  // Filtrado en el cliente
-  const productosFiltrados = useMemo(() => {
-    const lista = productosQ.data ?? [];
-    return lista.filter(p => {
-      const matchBusqueda  = busqueda.trim()
-        ? (p.nombre + ' ' + (p.descripcion ?? '')).toLowerCase().includes(busqueda.toLowerCase())
+  // Filtrado en cliente
+  const clientesFiltrados = useMemo(() => {
+    const lista = clientesQ.data ?? [];
+    return lista.filter(c => {
+      const matchTexto = busqueda.trim()
+        ? (c.nombre + ' ' + c.email + ' ' + (c.empresa ?? '') + ' ' + (c.ciudad ?? ''))
+            .toLowerCase().includes(busqueda.toLowerCase())
         : true;
-      const matchCategoria = categoriaFiltro === 'todas' ? true : p.categoria_id === categoriaFiltro;
-      return matchBusqueda && matchCategoria;
+      const matchEstado = estadoFiltro === 'todos' ? true : c.estado === estadoFiltro;
+      return matchTexto && matchEstado;
     });
-  }, [productosQ.data, busqueda, categoriaFiltro]);
+  }, [clientesQ.data, busqueda, estadoFiltro]);
 
-  // Stats para el header
-  const totalProductos = productosQ.data?.length ?? 0;
-  const valorInventario = useMemo(
-    () => (productosQ.data ?? []).reduce((acc, p) => acc + p.precio * p.stock, 0),
-    [productosQ.data],
-  );
+  // Stats por estado
+  const stats = useMemo(() => {
+    const lista = clientesQ.data ?? [];
+    return {
+      total:     lista.length,
+      activos:   lista.filter(c => c.estado === 'activo').length,
+      prospectos:lista.filter(c => c.estado === 'prospecto').length,
+      inactivos: lista.filter(c => c.estado === 'inactivo').length,
+    };
+  }, [clientesQ.data]);
 
-  // Eliminar
+  // Acciones
   const handleEliminar = (id: number) => {
     eliminar.mutate(id, {
-      onSuccess: () => setSnack({ msg: 'Producto eliminado', tipo: 'success' }),
+      onSuccess: () => setSnack({ msg: 'Cliente eliminado', tipo: 'success' }),
+      onError:   (err) => setSnack({ msg: (err as Error).message, tipo: 'error' }),
+    });
+  };
+  const handleCambiarEstado = (id: number, estado: EstadoCliente) => {
+    cambiarEstado.mutate({ id, estado }, {
+      onSuccess: () => setSnack({ msg: `Estado actualizado a ${estado}`, tipo: 'success' }),
       onError:   (err) => setSnack({ msg: (err as Error).message, tipo: 'error' }),
     });
   };
@@ -73,66 +85,28 @@ const NotificationsPage: React.FC = () => {
       }}>
         <Container maxWidth="xl">
           <Typography variant="h4" fontWeight={800} sx={{ letterSpacing: -0.5 }}>
-            Catálogo de Productos
+            Gestión de Clientes
           </Typography>
           <Typography variant="body1" sx={{ opacity: 0.9, mt: 0.5 }}>
-            Conectado a la API del Reto 2 · React Query · MUI
+            CRM conectado a la API del Reto 2 · React Query · MUI
           </Typography>
 
           {/* Stats cards */}
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 3 }}>
-            <Paper elevation={0} sx={{
-              px: 2.5, py: 1.5, borderRadius: 2,
-              bgcolor: 'rgba(255,255,255,.18)', color: 'white',
-              backdropFilter: 'blur(10px)', minWidth: 180,
-              display: 'flex', alignItems: 'center', gap: 1.5,
-            }}>
-              <Inventory2RoundedIcon />
-              <Box>
-                <Typography variant="caption" sx={{ opacity: 0.85 }}>Productos</Typography>
-                <Typography variant="h6" fontWeight={700} lineHeight={1.1}>
-                  {productosQ.isLoading ? '—' : totalProductos}
-                </Typography>
-              </Box>
-            </Paper>
-            <Paper elevation={0} sx={{
-              px: 2.5, py: 1.5, borderRadius: 2,
-              bgcolor: 'rgba(255,255,255,.18)', color: 'white',
-              backdropFilter: 'blur(10px)', minWidth: 180,
-              display: 'flex', alignItems: 'center', gap: 1.5,
-            }}>
-              <CategoryRoundedIcon />
-              <Box>
-                <Typography variant="caption" sx={{ opacity: 0.85 }}>Categorías</Typography>
-                <Typography variant="h6" fontWeight={700} lineHeight={1.1}>
-                  {categoriasQ.isLoading ? '—' : (categoriasQ.data?.length ?? 0)}
-                </Typography>
-              </Box>
-            </Paper>
-            <Paper elevation={0} sx={{
-              px: 2.5, py: 1.5, borderRadius: 2,
-              bgcolor: 'rgba(255,255,255,.18)', color: 'white',
-              backdropFilter: 'blur(10px)', minWidth: 220,
-              display: 'flex', alignItems: 'center', gap: 1.5,
-            }}>
-              <LocalOfferRoundedIcon />
-              <Box>
-                <Typography variant="caption" sx={{ opacity: 0.85 }}>Valor inventario</Typography>
-                <Typography variant="h6" fontWeight={700} lineHeight={1.1}>
-                  {productosQ.isLoading ? '—' : formatoCOP.format(valorInventario)}
-                </Typography>
-              </Box>
-            </Paper>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 3, flexWrap: 'wrap' }}>
+            <StatCard icon={<GroupsRoundedIcon />}            label="Total"      value={stats.total}      loading={clientesQ.isLoading} />
+            <StatCard icon={<VerifiedRoundedIcon />}          label="Activos"    value={stats.activos}    loading={clientesQ.isLoading} />
+            <StatCard icon={<EmojiPeopleRoundedIcon />}       label="Prospectos" value={stats.prospectos} loading={clientesQ.isLoading} />
+            <StatCard icon={<PauseCircleOutlineRoundedIcon />}label="Inactivos"  value={stats.inactivos}  loading={clientesQ.isLoading} />
           </Stack>
         </Container>
       </Box>
 
-      {/* TOOLBAR: busqueda + filtro + crear */}
+      {/* TOOLBAR */}
       <Container maxWidth="xl" sx={{ mt: -3 }}>
         <Paper elevation={2} sx={{ p: 2, borderRadius: 3, mb: 3 }}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems="stretch">
             <TextField
-              placeholder="Buscar producto…"
+              placeholder="Buscar por nombre, email, empresa o ciudad…"
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
               size="small"
@@ -141,110 +115,97 @@ const NotificationsPage: React.FC = () => {
                 startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment>,
               }}
             />
-            <TextField
-              select
-              size="small"
-              label="Categoría"
-              value={categoriaFiltro}
-              onChange={e => setCategoriaFiltro(e.target.value === 'todas' ? 'todas' : Number(e.target.value))}
-              sx={{ minWidth: { md: 220 } }}
-            >
-              <MenuItem value="todas">Todas las categorías</MenuItem>
-              {(categoriasQ.data ?? []).map(c => (
-                <MenuItem key={c.id} value={c.id}>{c.nombre}</MenuItem>
-              ))}
-            </TextField>
             <Button
               variant="outlined"
               startIcon={<RefreshRoundedIcon />}
-              onClick={() => productosQ.refetch()}
-              disabled={productosQ.isFetching}
+              onClick={() => clientesQ.refetch()}
+              disabled={clientesQ.isFetching}
             >
               Refrescar
             </Button>
             <Button
               variant="contained"
-              startIcon={<AddRoundedIcon />}
+              startIcon={<PersonAddAltRoundedIcon />}
               onClick={() => setDialogAbierto(true)}
               sx={{ whiteSpace: 'nowrap' }}
             >
-              Nuevo producto
+              Nuevo cliente
             </Button>
           </Stack>
 
-          {/* Indicador de filtro activo */}
-          {(busqueda || categoriaFiltro !== 'todas') && (
-            <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+          {/* Filtro por estado (toggle pills) */}
+          <Box sx={{ mt: 2, display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+            <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+              Filtrar por estado:
+            </Typography>
+            <ToggleButtonGroup
+              value={estadoFiltro}
+              exclusive
+              size="small"
+              onChange={(_, v) => v && setEstadoFiltro(v)}
+            >
+              <ToggleButton value="todos">Todos</ToggleButton>
+              <ToggleButton value="activo">Activos</ToggleButton>
+              <ToggleButton value="prospecto">Prospectos</ToggleButton>
+              <ToggleButton value="inactivo">Inactivos</ToggleButton>
+            </ToggleButtonGroup>
+            {(busqueda || estadoFiltro !== 'todos') && (
               <Chip
                 size="small"
-                label={`${productosFiltrados.length} resultados`}
+                label={`${clientesFiltrados.length} resultado${clientesFiltrados.length === 1 ? '' : 's'}`}
                 color="primary"
                 variant="outlined"
+                sx={{ ml: 1 }}
               />
-              {busqueda && (
-                <Chip
-                  size="small"
-                  label={`Búsqueda: "${busqueda}"`}
-                  onDelete={() => setBusqueda('')}
-                />
-              )}
-              {categoriaFiltro !== 'todas' && (
-                <Chip
-                  size="small"
-                  label={`Categoría: ${categoriasQ.data?.find(c => c.id === categoriaFiltro)?.nombre || ''}`}
-                  onDelete={() => setCategoriaFiltro('todas')}
-                />
-              )}
-            </Stack>
-          )}
+            )}
+          </Box>
         </Paper>
 
-        {/* CONTENIDO */}
-        {productosQ.isError && (
+        {/* Estado de error */}
+        {clientesQ.isError && (
           <Alert
             severity="error"
-            action={
-              <Button size="small" onClick={() => productosQ.refetch()}>Reintentar</Button>
-            }
+            action={<Button size="small" onClick={() => clientesQ.refetch()}>Reintentar</Button>}
             sx={{ mb: 2 }}
           >
             <strong>No se pudo conectar con la API.</strong>{' '}
-            {(productosQ.error as Error)?.message}.{' '}
+            {(clientesQ.error as Error)?.message}.{' '}
             Asegúrate de que el backend esté corriendo en{' '}
             <code>{process.env.REACT_APP_API_URL || 'http://localhost:3000'}</code>.
           </Alert>
         )}
 
-        {/* SKELETON loading */}
-        {productosQ.isLoading && (
+        {/* Skeleton loading */}
+        {clientesQ.isLoading && (
           <Grid container spacing={2}>
             {Array.from({ length: 6 }).map((_, i) => (
               <Grid key={i} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
-                <Skeleton variant="rounded" height={220} />
+                <Skeleton variant="rounded" height={250} />
               </Grid>
             ))}
           </Grid>
         )}
 
-        {/* LISTA */}
-        {!productosQ.isLoading && !productosQ.isError && (
-          productosFiltrados.length === 0 ? (
+        {/* Lista */}
+        {!clientesQ.isLoading && !clientesQ.isError && (
+          clientesFiltrados.length === 0 ? (
             <Paper sx={{ p: 6, textAlign: 'center', borderRadius: 3 }}>
-              <Inventory2RoundedIcon sx={{ fontSize: 48, color: '#cbd5e1', mb: 1 }} />
+              <GroupsRoundedIcon sx={{ fontSize: 56, color: '#cbd5e1', mb: 1 }} />
               <Typography variant="h6" color="text.secondary">
-                {totalProductos === 0
-                  ? 'Todavía no hay productos. ¡Crea el primero!'
-                  : 'Ningún producto coincide con los filtros'}
+                {stats.total === 0
+                  ? 'Todavía no hay clientes. ¡Crea el primero!'
+                  : 'Ningún cliente coincide con los filtros'}
               </Typography>
             </Paper>
           ) : (
             <Grid container spacing={2}>
-              {productosFiltrados.map(p => (
-                <Grid key={p.id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
-                  <ProductoCard
-                    producto={p}
+              {clientesFiltrados.map(c => (
+                <Grid key={c.id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+                  <ClienteCard
+                    cliente={c}
                     onEliminar={handleEliminar}
-                    isEliminando={eliminar.isPending && eliminar.variables === p.id}
+                    onCambiarEstado={handleCambiarEstado}
+                    isEliminando={eliminar.isPending && eliminar.variables === c.id}
                   />
                 </Grid>
               ))}
@@ -253,10 +214,10 @@ const NotificationsPage: React.FC = () => {
         )}
       </Container>
 
-      <NuevoProductoDialog
+      <NuevoClienteDialog
         open={dialogAbierto}
         onClose={() => setDialogAbierto(false)}
-        onCreated={() => setSnack({ msg: '¡Producto creado!', tipo: 'success' })}
+        onCreated={() => setSnack({ msg: '¡Cliente creado!', tipo: 'success' })}
       />
 
       <Snackbar
@@ -270,5 +231,25 @@ const NotificationsPage: React.FC = () => {
     </Box>
   );
 };
+
+// ─── Stat card reutilizable (header) ────────────────────────────────────────
+const StatCard: React.FC<{
+  icon: React.ReactNode; label: string; value: number; loading?: boolean;
+}> = ({ icon, label, value, loading }) => (
+  <Paper elevation={0} sx={{
+    px: 2.5, py: 1.5, borderRadius: 2,
+    bgcolor: 'rgba(255,255,255,.18)', color: 'white',
+    backdropFilter: 'blur(10px)', minWidth: 160,
+    display: 'flex', alignItems: 'center', gap: 1.5,
+  }}>
+    {icon}
+    <Box>
+      <Typography variant="caption" sx={{ opacity: 0.85 }}>{label}</Typography>
+      <Typography variant="h6" fontWeight={700} lineHeight={1.1}>
+        {loading ? '—' : value}
+      </Typography>
+    </Box>
+  </Paper>
+);
 
 export default NotificationsPage;

@@ -1,33 +1,35 @@
-# Reto 3 — Frontend "Catálogo de Productos"
+# Reto 3 — Frontend "Gestión de Clientes" (CRM)
 
-Frontend React + TypeScript + MUI v7 que consume la API REST construida en el Reto 2
-(`proyecto-mvc`).
+Frontend React + TypeScript + MUI v7 que consume la API REST construida
+en los Retos 1 y 2 (`proyecto-mvc`).
 
 ---
 
 ## Endpoints consumidos
 
-| # | Método | URL                  | Uso en la UI                                    |
-|---|--------|----------------------|--------------------------------------------------|
-| 1 | GET    | `/api/productos`     | Listar todos los productos en cards             |
-| 2 | GET    | `/api/categorias`    | Llenar el filtro y el dropdown del formulario   |
-| 3 | POST   | `/api/productos`     | Crear nuevo producto desde el modal             |
-| 4 | DELETE | `/api/productos/:id` | Eliminar desde el botón en cada card            |
+| # | Método | URL                  | Uso en la UI                                |
+|---|--------|----------------------|----------------------------------------------|
+| 1 | GET    | `/api/clientes`      | Listar todos los clientes en cards          |
+| 2 | POST   | `/api/clientes`      | Crear nuevo cliente desde el modal          |
+| 3 | PUT    | `/api/clientes/:id`  | Cambiar estado (activo / prospecto / inactivo) desde el menú de la card |
+| 4 | DELETE | `/api/clientes/:id`  | Eliminar desde el botón en cada card        |
 
 ---
 
 ## Funcionalidades implementadas
 
-- Listado de productos en **grid de tarjetas responsive** (1 / 2 / 3 / 4 columnas según pantalla)
-- **Búsqueda** por texto libre (nombre + descripción)
-- **Filtro por categoría** (dropdown) — segundo endpoint consumido
-- **Crear producto** vía modal con validación
-- **Eliminar producto** con confirmación visual y feedback
-- **Header con stats** (total productos, categorías, valor de inventario en COP)
+- Listado de clientes en **grid de tarjetas responsive** (1 / 2 / 3 / 4 columnas)
+- Cards con **avatar generado** (iniciales + color por hash del nombre)
+- **Búsqueda** por texto libre (nombre + email + empresa + ciudad)
+- **Filtro por estado** (toggle pills: Todos / Activos / Prospectos / Inactivos)
+- **Crear cliente** vía modal con validación de email
+- **Cambiar estado** desde el menú contextual de cada card
+- **Eliminar cliente** con feedback visual
+- **Header con stats** (total, activos, prospectos, inactivos)
 - **Estado de carga** con skeletons
 - **Manejo de errores** con alerta + botón "Reintentar"
 - **Responsive** — funciona en celular
-- **Toques visuales**: gradientes, hover en cards, chips de estado, snackbars
+- **Toques visuales**: gradientes, hover en cards, banda de color por estado, snackbars
 
 ---
 
@@ -43,7 +45,7 @@ Frontend React + TypeScript + MUI v7 que consume la API REST construida en el Re
 
 ## Cómo correr
 
-### 1. Backend (Reto 2 — `proyecto-mvc`)
+### 1. Backend (Retos 1 y 2 — `proyecto-mvc`)
 ```bash
 cd proyecto-mvc
 npm install
@@ -72,14 +74,14 @@ REACT_APP_API_URL=http://localhost:3000
 ```
 src/modules/notifications/
 ├── api/
-│   ├── apiClient.ts          ← fetch wrapper + endpoints tipados
-│   └── types.ts              ← Producto, Categoria, NuevoProducto
+│   ├── apiClient.ts           ← fetch wrapper + endpoints tipados
+│   └── types.ts               ← Cliente, NuevoCliente, EstadoCliente
 ├── hooks/
-│   └── useProductos.ts       ← useQuery + useMutation (React Query)
+│   └── useClientes.ts         ← useQuery + 3 mutations (React Query)
 └── ui/
     ├── pages/
-    │   └── NotificationsPage.tsx   ← Página principal
+    │   └── NotificationsPage.tsx     ← Página principal
     └── components/
-        ├── ProductoCard.tsx        ← Card individual
-        └── NuevoProductoDialog.tsx ← Modal de creación
+        ├── ClienteCard.tsx           ← Card con avatar, datos y menu de estado
+        └── NuevoClienteDialog.tsx    ← Modal de creación
 ```

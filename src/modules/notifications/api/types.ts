@@ -1,29 +1,28 @@
 // Tipos compartidos con el backend (proyecto-mvc / Reto 2)
 
-export interface Categoria {
-  id: number;
-  nombre: string;
-  descripcion: string | null;
-}
+export type EstadoCliente = 'activo' | 'prospecto' | 'inactivo';
 
-export interface Producto {
+export interface Cliente {
   id: number;
   nombre: string;
-  descripcion: string | null;
-  precio: number;
-  stock: number;
-  categoria_id: number | null;
-  categoria: string | null; // viene del JOIN del backend
+  email: string;
+  telefono: string | null;
+  empresa: string | null;
+  ciudad: string | null;
+  estado: EstadoCliente;
+  notas: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export interface NuevoProducto {
-  nombre: string;
-  descripcion?: string;
-  precio: number;
-  stock?: number;
-  categoria_id?: number | null;
+export interface NuevoCliente {
+  nombre:    string;
+  email:     string;
+  telefono?: string;
+  empresa?:  string;
+  ciudad?:   string;
+  estado?:   EstadoCliente;
+  notas?:    string;
 }
 
 export interface ApiResponse<T> {

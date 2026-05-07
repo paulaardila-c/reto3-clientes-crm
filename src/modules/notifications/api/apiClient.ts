@@ -1,4 +1,4 @@
-import type { ApiResponse, Categoria, Producto, NuevoProducto } from './types';
+import type { ApiResponse, Cliente, NuevoCliente } from './types';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
 
@@ -22,19 +22,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body.data;
 }
 
-// ── Productos ────────────────────────────────────────────────────────────────
-export const productosApi = {
-  list:   ()                              => request<Producto[]>('/api/productos'),
-  get:    (id: number)                    => request<Producto>(`/api/productos/${id}`),
-  create: (body: NuevoProducto)           => request<Producto>('/api/productos', { method: 'POST', body: JSON.stringify(body) }),
-  update: (id: number, body: Partial<NuevoProducto>) =>
-                                              request<Producto>(`/api/productos/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-  remove: (id: number)                    => request<Producto>(`/api/productos/${id}`, { method: 'DELETE' }),
-};
-
-// ── Categorias ───────────────────────────────────────────────────────────────
-export const categoriasApi = {
-  list:   () => request<Categoria[]>('/api/categorias'),
-  create: (body: { nombre: string; descripcion?: string }) =>
-            request<Categoria>('/api/categorias', { method: 'POST', body: JSON.stringify(body) }),
+// ── Clientes ─────────────────────────────────────────────────────────────────
+export const clientesApi = {
+  list:   ()                                 => request<Cliente[]>('/api/clientes'),
+  get:    (id: number)                       => request<Cliente>(`/api/clientes/${id}`),
+  create: (body: NuevoCliente)               => request<Cliente>('/api/clientes', {
+                                                 method: 'POST',
+                                                 body: JSON.stringify(body),
+                                               }),
+  update: (id: number, body: Partial<NuevoCliente>) =>
+                                                request<Cliente>(`/api/clientes/${id}`, {
+                                                  method: 'PUT',
+                                                  body: JSON.stringify(body),
+                                                }),
+  remove: (id: number)                       => request<Cliente>(`/api/clientes/${id}`, {
+                                                  method: 'DELETE',
+                                                }),
 };
