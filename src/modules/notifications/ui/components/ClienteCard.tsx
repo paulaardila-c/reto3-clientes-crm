@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   Card, CardContent, Typography, Chip, Box, IconButton, Tooltip,
-  Avatar, Stack, Menu, MenuItem,
+  Avatar, Stack, Menu, MenuItem, keyframes,
 } from '@mui/material';
 import DeleteOutlineRoundedIcon  from '@mui/icons-material/DeleteOutlineRounded';
 import EmailOutlinedIcon          from '@mui/icons-material/EmailOutlined';
@@ -16,7 +16,14 @@ interface Props {
   onEliminar: (id: number) => void;
   onCambiarEstado: (id: number, estado: EstadoCliente) => void;
   isEliminando?: boolean;
+  /** Indice usado para escalonar la animacion de entrada (stagger) */
+  index?: number;
 }
+
+const fadeInUp = keyframes`
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0);    }
+`;
 
 const ESTADO_STYLES: Record<EstadoCliente, { bg: string; fg: string; label: string; gradient: string }> = {
   activo:    { bg: '#dcfce7', fg: '#15803d', label: 'Activo',    gradient: 'linear-gradient(90deg, #22c55e, #10b981)' },
@@ -42,7 +49,7 @@ function colorAvatar(nombre: string): string {
   return colores[Math.abs(hash) % colores.length];
 }
 
-const ClienteCard: React.FC<Props> = ({ cliente, onEliminar, onCambiarEstado, isEliminando }) => {
+const ClienteCard: React.FC<Props> = ({ cliente, onEliminar, onCambiarEstado, isEliminando, index = 0 }) => {
   const estilo = ESTADO_STYLES[cliente.estado];
   const [menuAnchor, setMenuAnchor] = React.useState<null | HTMLElement>(null);
 
@@ -61,6 +68,11 @@ const ClienteCard: React.FC<Props> = ({ cliente, onEliminar, onCambiarEstado, is
         transition: 'transform .2s, box-shadow .2s',
         '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 },
         borderRadius: 3,
+        // Animacion de entrada escalonada (stagger)
+        animation: `${fadeInUp} .45s ease-out backwards`,
+        animationDelay: `${Math.min(index, 11) * 50}ms`,
+        opacity: isEliminando ? 0.4 : 1,
+        pointerEvents: isEliminando ? 'none' : 'auto',
       }}
     >
       {/* Banda superior con color del estado */}
